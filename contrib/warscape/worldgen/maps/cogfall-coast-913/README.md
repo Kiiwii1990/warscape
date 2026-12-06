@@ -1,9 +1,27 @@
 # Warscape — The Cogfall Coast (map 913)
 
-This folder contains the latest saved Noggit terrain package from 3 November
-2026: one WDT and all 25 ADTs for tiles X=30–34, Y=30–34. The 34_34 tile is
-unchanged from the preceding saved update. The map includes its saved terrain,
-liquid data, and placed-object references.
+This folder contains the saved Noggit map snapshot copied on 6 December 2026.
+It includes the WDT, WDL, and all 121 enabled ADTs for tiles X/Y 27–37. These
+files contain the saved terrain, liquid data, and placed-object references.
+The project was closed during the copy; each file was checked against the saved
+project by SHA-256.
+
+This is a **map-only snapshot**, not a complete playable client package. Placed
+objects reference project-local custom assets (including Summer Glow models)
+that are not included here. The saved project's lighting/fog DBCs and ground
+effect tables are also not included. Obtain the matching custom assets and
+tables separately; without them, objects, textures, effects, or lighting may be
+missing or different. No client archives or server data are included.
+
+## Get the snapshot
+
+Clone the friend-testing branch or download that branch from GitHub:
+
+```text
+git clone --branch codex/cogfall-coast-913-friend-test https://github.com/Kiiwii1990/warscape.git
+```
+
+The map files are under this folder's `World/Maps/WarscapeCogfallCoast` path.
 
 ## Test it
 
@@ -34,19 +52,18 @@ extract the map, build VMaps, and generate MMaps. Start the server and client,
 then teleport with:
 
 ```text
-.go xyz -166.720 -362.360 80.902 913
+.go xyz -166.720 -362.360 105.300 913
 ```
 
 Check the edited terrain, water, placed rocks, collision, and walkability.
-The arrival area is Larkhaven; the map covers the full 5x5 tile square.
+The arrival area is Larkhaven; the map covers an 11×11 tile square.
 
 ## Package contents
 
 - `World/Maps/WarscapeCogfallCoast/WarscapeCogfallCoast.wdt`
-- 25 `WarscapeCogfallCoast_X_Y.adt` files for X/Y 30–34
+- `World/Maps/WarscapeCogfallCoast/warscapecogfallcoast.wdl`
+- 121 `WarscapeCogfallCoast_X_Y.adt` files for X/Y 27–37
 
-This package does not include WoW client assets, DBC files, MPQ archives, or
-extracted server data. Use your own licensed 3.3.5a client assets for
-registration and server-data extraction. No manual in-game review has been
-performed by the author of this package; appearance and traversal need your
-in-game check.
+Use your own licensed 3.3.5a client assets for registration and server-data
+extraction. Appearance and traversal require in-game review in the target
+client, with the matching custom assets and lighting installed.
