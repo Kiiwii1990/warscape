@@ -1,0 +1,74 @@
+[
+  {
+    "data": "farm_animals_rats.json",
+    "creates_family_schema": true
+  },
+  {
+    "data": "wildlife.json",
+    "adds_source_combat_columns": true
+  },
+  {
+    "data": "coastal_wildlife.json"
+  },
+  {
+    "data": "dungeon_humanoids.json"
+  },
+  {
+    "data": "martial_families.json"
+  },
+  {
+    "data": "giants_demons.json"
+  },
+  {
+    "data": "slayer_prototypes.json",
+    "adds_slayer_reference_column": true
+  },
+  {
+    "data": "spectral.json",
+    "adds_flat_armour_column": true
+  },
+  {
+    "data": "ordered_desert_druids.json",
+    "adds_encounters": true
+  },
+  {
+    "data": "elves_aviansie_suqah.json",
+    "adds_ranged_encounters": true
+  },
+  {
+    "data": "draconic_tzhaar.json",
+    "adds_draconic_encounters": true
+  },
+  {
+    "data": "water_banshee_revenants.json",
+    "adds_spirit_encounters": true
+  },
+  {
+    "data": "slayer_elementals.json",
+    "adds_elemental_encounters": true
+  },
+  {
+    "data": "cave_families.json",
+    "adds_elemental_encounters": true
+  },
+  {
+    "data": "stalkers_gargoyles.json",
+    "adds_stalker_encounters": true
+  },
+  {
+    "data": "gryphons_hydras.json",
+    "adds_elemental_encounters": true
+  },
+  {
+    "data": "nechryaels_zygomites.json",
+    "adds_nech_encounters": true
+  },
+  {
+    "data": "death_spawns.json",
+    "adds_summons": true
+  },
+  {
+    "data": "crawling_hands.json",
+    "adds_custom_creatures": true
+  }
+]

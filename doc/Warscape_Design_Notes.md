@@ -709,3 +709,237 @@ opening/validating interaction, menu refresh and batch cancellation; the native
 spell-focus candidate search remains 10 yards. The chosen radius is an initial
 geometry-based value. Screenshot-distance acceptance remains pending manual
 in-game testing; no gameplay result is claimed.
+
+## OSRS enemy catalogue - approved direction, 7 November 2026
+
+The user approved OSRS Wiki bestiary data as the source for enemy variants,
+combat stats and drop chances, with suitable WoW models/animations/sounds.
+The first implemented milestone is an additive ordinary level-2 Goblin entry,
+using existing monster profiles/combat XP and an exact integer-weighted F2P
+main loot pool. Drops are currently collectible item identities; equipment,
+consumable/currency functionality, conditional tertiary drops and other Goblin
+variants remain future work. See `WarscapeOSRSEnemies.md` for the verified scope,
+deployment record and manual acceptance steps. Do not treat the rest of the
+bestiary as implemented or approved balancing data without per-variant sourcing.
+
+## Kieran enemy-family notes - approved direction, 7 November 2026
+
+The user supplied Kieran's family/model list and confirmed that the first Goblin
+works and drops Bones. Families have shared Slayer identity, with separately
+defined level/role subcategories and loot. The model directions are preserved
+in `contrib/warscape/enemies/family-roadmap.json`; planned entries are not active
+content. The next implemented release adds Cows, ordinary/Stronghold Rats and
+three Giant Rat tiers, plus shared family metadata and `.rs enemy` diagnostics.
+See `WarscapeEnemyFamilies.md` for sources, contributor workflow, validation and
+known limitations, including the stock Bess model's missing attack animation.
+Slayer task assignment/rewards and global world spawning remain future work.
+
+## Larger enemy batches - user direction, 7 November 2026
+
+The user confirmed the Cow/Rat batch working with correct drops and authorized
+larger implementation batches chosen independently from Kieran's list. The next
+implemented batch contains 21 variants across Bats, Bears, Wolves, Spiders and
+non-poisonous Scorpions. It adds opt-in published maximum-hit caps and per-style
+melee defences for these new variants, retaining the seven accepted entries'
+prior combat policy. Wolves use members-world Wolf bones for all Warscape players;
+there is no membership gate. Conditional/tertiary loot and the poisonous Scorpion
+remain separate work. See `WarscapeWildlifeBatch.md` for source snapshots,
+validation, deployment and manual test steps. Source-backed model directions remain
+a roadmap for unimplemented families, not a claim of complete bestiary support.
+
+### Enemy catalogue: larger coastal/wildlife checkpoint (7 November 2026)
+
+Confirmed: the user accepted the previous Bats/Bears/Wolves/Spiders/Scorpions batch
+with correct drops and authorized an even larger batch, choosing families from
+the updated supplied list. The next implementation adds 28 distinct variants in
+Birds, Crabs, Crocodiles, Dogs, Monkeys, Snakes and Terrorbirds. Main-table loot
+uses exact rational chances, native quantity ranges and paired outcomes; quest,
+tertiary and special AI mechanics remain separately scoped. See
+[coastal wildlife checkpoint](WarscapeCoastalWildlifeBatch.md) for explicit policy
+choices and manual acceptance steps. New entries are pending user acceptance.
+
+### Enemy catalogue: dungeon/humanoid checkpoint (7 November 2026)
+
+Confirmed: the user accepted the entire coastal wildlife checkpoint with correct
+drops and authorized the next large batch. This checkpoint adds 39 variants in
+Dwarves, Pirates, Skeletons, Zombies, Ghosts, Ghouls, Hellhounds and Minotaurs.
+Native equipment templates supply visible weapons; source stats and exact
+main-table loot use the existing architecture. Source gaps and prototype policies
+are explicit in [dungeon/humanoid batch](WarscapeDungeonHumanoidBatch.md).
+These new entries await user gameplay acceptance.
+
+### Enemy catalogue: martial-family checkpoint (7 November 2026)
+
+Confirmed: the user accepted the dungeon/humanoid batch with drops and asked
+for the next batch. This checkpoint adds 53 melee variants across Warriors,
+Knights, Hobgoblins, Flesh Crawlers, Ogres, Bandits and Rogues. Shared authoring
+now supports the reviewed low-level general seed tier and uncommon seeds, with
+listed probabilities retained and the uncommon table's unlisted two slots
+explicitly modeled empty. See [martial-family batch](WarscapeMartialFamiliesBatch.md)
+for model approximations, source assumptions and acceptance steps. The new
+53 variants await user gameplay acceptance.
+
+### Enemy catalogue: giants/demons checkpoint (7 November 2026)
+
+Confirmed: the user accepted the martial-family batch with drops and authorized
+the next batch, including more entries where appropriate. This checkpoint adds
+57 variants across Giants, Demons, Werewolves, Trolls, Mammoths and Possessed
+Tools. Native loot references support fixed quantities above 255 without
+changing existing item stacks; monster-only zero Ranged/Magic stats preserve
+the published Mountain troll stats. See [giants/demons checkpoint](WarscapeGiantsDemonsBatch.md)
+for scope, assumptions, model approximations and pending acceptance.
+
+
+### Enemy catalogue: Slayer and melee prototypes checkpoint (7 November 2026)
+
+Confirmed: the user accepted the 57-variant giants/demons batch with drops and
+asked for an even larger next batch from the updated Kieran list and OSRS Wiki.
+The preceding 205 catalogue entries now have reported gameplay acceptance.
+This checkpoint adds 70 variants, bringing the prototype catalogue to 275 across
+50 families. See [Slayer/melee checkpoint](WarscapeSlayerPrototypesBatch.md) for
+all spawn IDs, verified deployment and pending manual acceptance.
+
+Implementation decisions under the user's delegated judgment: select non-poison
+melee forms and baby dragons, implement magical melee using Magic equipment
+resistance and the separately truncated 70% Magic / 30% Defence level blend,
+and retain source Slayer requirements as explicit reference metadata. Warscape
+has no Slayer skill; gating, task assignment and Slayer XP remain future work.
+These are combat/loot prototypes with native WoW models and AI, rather than a
+claim that original special mechanics or the entire enemy family are complete.
+The new 70 entries await the user's gameplay/visual/drop acceptance.
+
+
+### Enemy catalogue: smaller checkpoints (7 November 2026)
+
+Confirmed user direction: reduce future enemy batches to a few at a time as the
+remaining families require more specialised behaviour. The user delegated which
+families to implement next. This supersedes the earlier request for increasingly
+large batches; it does not establish gameplay acceptance for unreported tests.
+
+This checkpoint selects Otherworldly being 64 and Catacombs Shade 140, adding
+successful-player-melee flat armour support with source values -2/-3. Misses stay
+at zero; adjusted OSRS damage feeds display scaling and health-capped combat XP.
+Every earlier catalogue variant defaults to zero armour, preserving prior policy.
+See [spectral checkpoint](WarscapeSpectralEnemies.md) for sources, deployment and
+manual tests. Other Shade variants, spectral Prayer rewards, elemental weaknesses,
+Slayer tasks, and ranged flat armour remain separate work. These two new entries
+await the user's in-game acceptance.
+
+
+### Enemy catalogue: follow the supplied list order (7 November 2026)
+
+Confirmed: the user accepted both spectral entries working with drops and now
+requires the remaining enemy families in the supplied list order. The explicit
+next batch is Lizard, Scarab, Druid and Dwarf. Preserve this ordering for future
+choices, skipping already covered families unless the user requests additions.
+This refines the earlier permission to choose freely; batches remain focused.
+
+The implementation adds three desert-lizard tiers with an ice-cooler finishing
+item, one Scarab Swarm with source-speed melee and a scoped poison aura, one
+Taverley Druid with mixed melee/magic, and the missing level-20 Dwarf. The prior
+13 Dwarves remain unchanged. Data, documented assumptions, deployment and pending
+manual tests are in [ordered checkpoint](WarscapeOrderedEnemyBatch.md).
+Only source Slayer requirement metadata is retained; no Slayer skill was added.
+
+
+### Enemy catalogue: Elf, Aviansie, Hobgoblin and Suqah (7 November 2026)
+
+Confirmed: the user accepted the preceding ordered batch working with drops and
+requested these next four families, continuing the supplied order and delegating
+routine decisions. Six new entries represent Elf Warriors, low/high Aviansie and
+Suqah melee/hybrid forms. All seven existing Hobgoblins match the current complete
+Wiki page hash, stats, IDs and attack speeds; they are retained without duplication.
+
+The batch introduces NPC ranged attacks, ordinary-player-melee protection for
+Aviansie, melee-range-only hybrid casts and precise fractional Slayer XP reference
+metadata. No Slayer skill/training is added. Existing player ranged/magic paths
+remain in use. Native models, selected spell probabilities, a three-second freeze
+and deferred source exceptions are documented prototype choices. See the
+[checkpoint](WarscapeElvesAviansieSuqah.md) for exact scope and pending user tests.
+
+
+## OSRS Coin stacking — user-approved revision, 7 November 2026
+
+The user requested OSRS-style Gold stacking. Warscape's existing Coins item
+902006 now uses the OSRS maximum of 2,147,483,647 per stack instead of 200. This
+supersedes the earlier collectible-only 200-stack policy for Coins specifically;
+existing balances and other items remain intact. Native WoW money stays separate.
+Currency conversion, vendor spending and a complete OSRS economy are not implied.
+See [Coin stack implementation and acceptance](WarscapeCoinStacks.md). Manual
+client acceptance remains pending until the user confirms it.
+
+
+### Enemy catalogue: Lizardman, TzHaar, Drake, Wyrm and Wyvern (7 November 2026)
+
+The user confirmed the preceding Elf/Aviansie/Hobgoblin/Suqah batch working with
+drops and requested these next five families in list order. Seven representative
+variants add Lizardman53/62, TzHaar-Ket149/Xil133, Drake192, Wyrm97 and Skeletal
+Wyvern140. Source stats/loot, large-quantity drops, poison, style switching and
+breath prototypes build on the shared catalogue. Other family variants remain
+future work. See [checkpoint](WarscapeDraconicTzHaarBatch.md) for source ambiguities,
+chosen policies, deployment checks and pending user acceptance. Only the user's
+observed earlier drop acceptance is recorded; this batch is not yet accepted.
+
+
+### Enemy catalogue: Waterfiend, Banshee and Revenant (7 November 2026)
+
+The user confirmed Lizardman retaliation with GM mode off, then requested these
+next three families. Five representative entries cover Waterfiend115, Banshee23,
+Twisted Banshee89, Revenant imp7 and knight126. They extend the shared system with
+magical-Ranged defence, equipable ear protection, finite Revenant healing and
+independent stepped loot pools. Source ambiguities, chosen prototype mechanics
+and unimplemented stat drains/charged-bracelet effects are explicit in the
+[checkpoint](WarscapeWaterBansheeRevenants.md). Manual acceptance is pending.
+
+
+### Enemy catalogue: Killerwatt through Basilisk (8 November 2026)
+
+The user confirmed Waterfiend/Banshee/Revenant working and requested Killerwatt,
+Nagua, Aberrant Spectre, Aquanite, Araxyte and Basilisk in that order. Ten variants
+cover all lesser Nagua, regular/Deviant Spectres, both ordinary Araxyte tiers and
+representatives of the other families. Shared additions cover gear damage caps,
+double hits, venom and per-encounter lure/reinforcement defences. Stat drains,
+Basilisk gaze/mirror enforcement and several quest/prayer specials are explicitly
+unimplemented; see [checkpoint](WarscapeSlayerElementals.md). User acceptance of
+this new batch remains pending.
+
+8 November 2026 enemy checkpoint: user confirmed prior six families working with drops. Added Catablepon, Cave Crawler, Cave Horror, Cave Slime and Cockatrice; seven representative entries, source-backed stats/loot, existing poison prototype. Temporary drains, gaze and Cave Horror scream remain future work. See WarscapeCaveFamilies.md; new in-game acceptance pending.
+
+8 November 2026: user confirmed cave batch working. Stalker/Dark beast/Dust devil/Ent/Gargoyle checkpoint adds nine entries and reusable Gargoyle finishing hammer. Ent harvesting, Stalker bleed and Dust devil facemask/stat effects remain pending. See WarscapeStalkersGargoyles.md.
+
+8 November 2026: user confirmed preceding five-family checkpoint working. Gryphon/Harpie/Hydra/Infernal Mage/Kurask checkpoint adds five regular profiles; Hydra three-attack style cycle supported. Weight/lantern/leaf-weapon requirements, Hydra poison pools and ordered ring pieces remain pending. See WarscapeGryphonsHydras.md.
+
+8 November 2026: prior five-family checkpoint confirmed working. Nechryael/Rockslug/Smoke Devil/Sourhog/Turoth/Wall Beast/Zygomite checkpoint adds eleven regular variants. Salt finisher and single-dose fungicide prototype implemented; refills, summons, environmental interactions and equipment restrictions remain pending. See WarscapeNechryaelsZygomites.md.
+
+8 November2026: user confirmed refillable spray and requested review of unfinished conversation work. Central backlog: WarscapePendingWork.md. First reviewed milestone adds owned Nechryael Death spawns with cap/timer/cleanup; native WoW retaliation/logout exceptions remain explicit. See WarscapeDeathSpawns.md; gameplay acceptance pending.
+
+8 November2026 backlog milestone: Harpie902301 equipped Lit bug lantern902586 requirement uses generic off-hand rule and current player/owner equipment at damage time. Stats/loot unchanged. Lighting/Firemaking remains future work; manual gameplay acceptance pending. See WarscapeHarpieLantern.md.
+
+8 November2026: Harpie lantern checkpoint confirmed working. Smoke Devil902402 Facemask902587 head-slot requirement implemented via generalized equipment registry; existing source stats/loot unchanged. Smoke hazards/stat drains/Dust Devil mitigation remain pending. See WarscapeSmokeFacemask.md; manual acceptance pending.
+
+8 November2026: Smoke Devil facemask checkpoint confirmed working. Sourhog saliva equipment milestone uses Reinforced goggles902588 on head; unprotected20-30 source damage, protected existing roll/max6. Temporary skill drains remain pending. See WarscapeSourhogGoggles.md; manual acceptance pending.
+
+8 November2026 pending equipment milestone: Dust Devil902204/902205 Facemask902587 head protection now restores source max8/10 with ranged-defence accuracy and melee reach; unprotected fixed16. No XP/stat drains, environmental smoke or prayer system invented. See WarscapeDustProtection.md; manual acceptance pending.
+
+8 November2026 backlog milestone: Cave Crawler902103 and Kurask902304 replace native regeneration with one source HP each3seconds, including combat. Native percentage regen disabled for only those entries. Turoth source rate not verified, unchanged. See WarscapeNaturalRegeneration.md; runtime timing acceptance pending.
+
+8 November2026 finisher backlog milestone: Rockslug902401 at1 source HP stops retaliation/chase and uses native local random movement while remaining saltable. Loot ownership retained, native regen paused for finish window and restored on reset; owner abandonment triggers normal evade. Autosalt/brine sabre remain pending. See WarscapeRockslugWander.md; manual acceptance pending.
+
+8 November2026 weapon/finisher backlog milestone: new Brine sabre902589 uses existing source item bonus/speed profile and permanent40 Attack equip guard; main-hand usable player melee auto hits bypass Rockslug salt floor. Other finishers unchanged. Liquify/acquisition remain pending. See WarscapeBrineSabre.md; manual acceptance pending.
+
+8 November2026 leafy-weapon checkpoint: new usable Leaf-bladed sword902590 uses existing bonus/speed profile and50 Attack equip helper. Four Turoths/Kurask now reject unsupported player-owned damage, permit eligible main-hand auto melee. Old collectible stacks/loot preserved. Broad ammo/Magic Dart/other leaf weapons/conversion remain pending. See WarscapeLeafWeaponGate.md; manual acceptance pending.
+
+
+### 8 November 2026 - Leaf-bladed spear checkpoint
+
+User confirmed the preceding sword checkpoint working. Added usable two-handed spear 902591 through existing item profiles/equip guard and Turoth/Kurask damage gate: 50 Attack, 5 ticks, Wiki bonuses. Existing XP/items preserved. Built/deployed; spear gameplay acceptance pending. Slayer 55, acquisition, full source Controlled style selection, battleaxe and broad/Magic Dart remain future. See WarscapeLeafSpear.md.
+
+
+### 8 November 2026 - Crawling Hand custom creature
+
+User paused pending work and requested Crawling Hand using three friend-supplied assets. Added seven live source variants (levels7/8/12), custom display40000/model4000 and exact current main loot plus independent1/500 trophy through existing enemy systems. Original assets/XP/items preserved. Built/deployed and automated checks passed; visual/combat/loot acceptance pending. Source Slayer/task/quest/superior/taxidermy systems remain future. See WarscapeCrawlingHands.md.
+
+
+### 8 November 2026 - Pending queue resumed; leaf-bladed battleaxe
+
+User resumed pending work after Crawling Hand. Added usable main-hand Leaf-bladed battleaxe902607: source65 Attack, five ticks, explicit Wiki bonuses, existing leafy gate and47/40 maximum-hit passive before roll. Old collectible902568/loot and all player data preserved. Current new axe uses Slash; dedicated Crush Smash UI, Slayer55 and acquisition remain pending. Built/deployed; manual acceptance pending. See WarscapeLeafBattleaxe.md.

@@ -16,6 +16,7 @@
  */
 
 #include "Loot.h"
+#include "WarscapeCurrency.h"
 #include "Group.h"
 #include "ItemEnchantmentMgr.h"
 #include "ItemTemplate.h"
@@ -171,14 +172,30 @@ void Loot::clear()
 }
 
 // Inserts the item into the loot (called by LootTemplate processors)
-void Loot::AddItem(LootStoreItem const& item)
+void Loot::AddItem(LootStoreItem const& item, uint32 exactCount)
 {
     ItemTemplate const* proto = sObjectMgr->GetItemTemplate(item.itemid);
     if (!proto)
         return;
 
-    uint32 count = urand(item.mincount, item.maxcount);
-    uint32 stacks = count / proto->GetMaxStackSize() + ((count % proto->GetMaxStackSize()) ? 1 : 0);
+    uint32 count = exactCount ? exactCount : urand(item.mincount, item.maxcount);
+    // Creature coin piles may exceed the old byte-sized count. Container generation
+    // keeps its original bounded path and persistence contract.
+    if (mergeWarscapeCoins && item.itemid == Warscape::CoinsItem && !item.needs_quest
+        && item.conditions.empty() && !proto->HasFlag(ITEM_FLAG_MULTI_DROP))
+    {
+        for (LootItem& prior : items)
+        {
+            if (prior.itemid != item.itemid || prior.is_looted || prior.freeforall || !prior.conditions.empty())
+                continue;
+            uint32 const merged = Warscape::MergeCoinCount(prior.count, count, proto->GetMaxStackSize());
+            prior.count += merged;
+            count -= merged;
+            if (!count)
+                return;
+        }
+    }
+    uint32 stacks = Warscape::LootStackCount(count, proto->GetMaxStackSize());
 
     std::vector<LootItem>& lootItems = item.needs_quest ? quest_items : items;
     uint32 limit = item.needs_quest ? MAX_NR_QUEST_ITEMS : MAX_NR_LOOT_ITEMS;
@@ -189,7 +206,7 @@ void Loot::AddItem(LootStoreItem const& item)
         generatedLoot.count = std::min(count, proto->GetMaxStackSize());
         generatedLoot.itemIndex = lootItems.size();
         lootItems.push_back(generatedLoot);
-        count -= proto->GetMaxStackSize();
+        count -= generatedLoot.count;
 
         // In some cases, a dropped item should be visible/lootable only for some players in group
         bool canSeeItemInLootWindow = false;
@@ -218,7 +235,7 @@ void Loot::AddItem(LootStoreItem const& item)
 }
 
 // Calls processor of corresponding LootTemplate (which handles everything including references)
-bool Loot::FillLoot(uint32 lootId, LootStore const& store, Player* lootOwner, bool personal, bool noEmptyError, uint16 lootMode /*= LOOT_MODE_DEFAULT*/)
+bool Loot::FillLoot(uint32 lootId, LootStore const& store, Player* lootOwner, bool personal, bool noEmptyError, uint16 lootMode /*= LOOT_MODE_DEFAULT*/, uint32 extraItem /*= 0*/, uint32 extraCount /*= 0*/, std::vector<std::pair<uint32, uint32>> const& bonusLoot /*= {}*/)
 {
     // Must be provided
     if (!lootOwner)
@@ -228,7 +245,8 @@ bool Loot::FillLoot(uint32 lootId, LootStore const& store, Player* lootOwner, bo
 
     LootTemplate const* tab = store.GetLootFor(lootId);
 
-    if (!tab)
+    bool const hasCreatureExtras = &store == &LootTemplates_Creature && ((extraItem && extraCount) || !bonusLoot.empty());
+    if (!tab && !hasCreatureExtras)
     {
         if (!noEmptyError)
             TC_LOG_ERROR("sql.sql", "Table '{}' loot id #{} used but it doesn't have records.", store.GetName(), lootId);
@@ -238,7 +256,14 @@ bool Loot::FillLoot(uint32 lootId, LootStore const& store, Player* lootOwner, bo
     items.reserve(MAX_NR_LOOT_ITEMS);
     quest_items.reserve(MAX_NR_QUEST_ITEMS);
 
-    tab->Process(*this, store.IsRatesAllowed(), lootMode);          // Processing is done there, callback via Loot::AddItem()
+    mergeWarscapeCoins = &store == &LootTemplates_Creature;
+    if (tab) tab->Process(*this, store.IsRatesAllowed(), lootMode);
+    if (mergeWarscapeCoins && extraItem && extraCount)
+        AddItem(LootStoreItem(extraItem, 0, 100.f, false, lootMode, 0, 1, 1), extraCount);
+    if (mergeWarscapeCoins)
+        for (auto const& [item, count] : bonusLoot)
+            if (item && count) AddItem(LootStoreItem(item, 0, 100.f, false, lootMode, 0, 1, 1), count);
+    mergeWarscapeCoins = false;
 
                                                                     // Setting access rights for group loot case
     Group* group = lootOwner->GetGroup();

@@ -32,6 +32,11 @@ namespace Warscape
     constexpr std::uint32_t DamageVariationScale = 100;
     constexpr std::int32_t MaxBonus = 1000000;
 
+    constexpr std::uint32_t MinimumMonsterStat(std::size_t stat)
+    {
+        return stat == Defence || stat == Hitpoints ? 1 : 0;
+    }
+
     struct MonsterProfile
     {
         std::array<std::uint32_t, StatCount> Base = { 1, 1, 1, 1, 1, 10 };
@@ -46,7 +51,7 @@ namespace Warscape
             std::array<std::uint32_t, StatCount> result;
             for (std::size_t i = 0; i < StatCount; ++i)
                 result[i] = std::uint32_t(std::clamp<std::uint64_t>(
-                    Base[i] + std::uint64_t(level > 0 ? level - 1 : 0) * Growth[i] / 100, 1, MaxStat));
+                    Base[i] + std::uint64_t(level > 0 ? level - 1 : 0) * Growth[i] / 100, MinimumMonsterStat(i), MaxStat));
             return result;
         }
     };
@@ -93,6 +98,16 @@ namespace Warscape
         std::uint64_t const effectiveStrength = std::uint64_t(strengthLevel) + styleBonus + 8;
         std::uint64_t const bonus = std::uint64_t(std::max<std::int64_t>(0, std::int64_t(strengthBonus) + 64));
         return std::uint32_t(std::min<std::uint64_t>((effectiveStrength * bonus + 320) / 640, MaxStat));
+    }
+
+    // Flat armour modifies successful physical rolls; misses never gain damage.
+    // Apply in OSRS units before display scaling/variation, including successful zeroes.
+    inline std::uint32_t ApplyFlatArmour(std::uint32_t roll, std::int32_t armour, bool successful)
+    {
+        if (!successful)
+            return 0;
+        return std::uint32_t(std::clamp<std::int64_t>(std::int64_t(roll) - armour,
+            0, std::numeric_limits<std::uint32_t>::max()));
     }
 
     inline std::uint32_t ScaleHealthOrDamage(std::uint32_t osrsValue)

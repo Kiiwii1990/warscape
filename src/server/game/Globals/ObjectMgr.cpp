@@ -10429,7 +10429,7 @@ void ObjectMgr::LoadWarscapeMonsterStats()
             {
                 profile.Base[i] = fields[1 + i].GetUInt32();
                 profile.Growth[i] = fields[7 + i].GetUInt32();
-                valid = valid && profile.Base[i] >= 1 && profile.Base[i] <= Warscape::MaxStat
+                valid = valid && profile.Base[i] >= Warscape::MinimumMonsterStat(i) && profile.Base[i] <= Warscape::MaxStat
                     && profile.Growth[i] <= Warscape::MaxStat;
             }
             profile.AttackBonus = fields[13].GetInt32();
@@ -10626,7 +10626,7 @@ void ObjectMgr::LoadWarscapeMonsterAttackSpeeds()
         Field* fields = result->Fetch();
         uint32 const entry = fields[0].GetUInt32();
         uint32 const ticks = fields[1].GetUInt32();
-        if (!GetCreatureTemplate(entry) || ticks < Warscape::MinimumAttackSpeedTicks || ticks > Warscape::MaximumAttackSpeedTicks)
+        if (!GetCreatureTemplate(entry) || ticks < Warscape::MinimumMonsterAttackSpeedTicks || ticks > Warscape::MaximumAttackSpeedTicks)
         {
             TC_LOG_ERROR("sql.sql", "Warscape monster attack speed for creature {} is invalid; skipped.", entry);
             continue;

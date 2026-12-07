@@ -16,6 +16,9 @@
  */
 
 #include "Unit.h"
+#include "WarscapeEnemyCatalogue.h"
+#include "WarscapeEnemyMechanics.h"
+#include "WarscapeSpecialWeapons.h"
 #include "AbstractFollower.h"
 #include "Battlefield.h"
 #include "BattlefieldMgr.h"
@@ -25,6 +28,7 @@
 #include "CellImpl.h"
 #include "CharacterCache.h"
 #include "ChatPackets.h"
+#include "Chat.h"
 #include "ChatTextBuilder.h"
 #include "CombatLogPackets.h"
 #include "CombatPackets.h"
@@ -630,7 +634,8 @@ uint32 Unit::GetWarscapeMeleeAttackInterval(WeaponAttackType att) const
         ticks = ToPlayer()->GetWarscapeWeaponAttackSpeedTicks(att);
     else if (GetTypeId() == TYPEID_UNIT)
         ticks = sObjectMgr->GetWarscapeMonsterAttackSpeedTicks(GetEntry());
-    return Warscape::AttackIntervalMilliseconds(ticks);
+    return GetTypeId() == TYPEID_UNIT ? Warscape::MonsterAttackIntervalMilliseconds(ticks)
+        : Warscape::AttackIntervalMilliseconds(ticks);
 }
 
 bool Unit::IsWithinCombatRange(Unit const* obj, float dist2compare) const
@@ -1030,8 +1035,11 @@ bool Unit::HasBreakableByDamageCrowdControlAura(Unit* excludeCasterChannel) cons
         damagetype == DIRECT_DAMAGE && cleanDamage &&
         (cleanDamage->attackType == BASE_ATTACK || cleanDamage->attackType == OFF_ATTACK))
     {
+        auto const* behaviour = Warscape::FindEnemyBehaviour(victim->GetEntry());
+        uint32 const xpHealth = behaviour && behaviour->FinisherItem
+            ? Warscape::NonFinishingDamage(health, health) : health;
         uint32 const osrsDamage = cleanDamage->warscapeOSRSDamage
-            ? Warscape::OSRSDamageForXP(cleanDamage->warscapeOSRSDamage, health)
+            ? Warscape::OSRSDamageForXP(cleanDamage->warscapeOSRSDamage, xpHealth)
             : Warscape::ToOSRSDamage(std::min(damage, health));
         attacker->ToPlayer()->AwardWarscapeMeleeXP(osrsDamage);
     }
@@ -1058,6 +1066,15 @@ void Unit::CalculateSpellDamageTaken(SpellNonMeleeDamage* damageInfo, int32 dama
     Unit* victim = damageInfo->target;
     if (!victim || !victim->IsAlive())
         return;
+
+    if (GetTypeId() == TYPEID_PLAYER && victim->GetTypeId() == TYPEID_UNIT && spellInfo->DmgClass == SPELL_DAMAGE_CLASS_MELEE)
+    {
+        if (auto const* behaviour = Warscape::FindEnemyBehaviour(victim->GetEntry()); behaviour && behaviour->Airborne)
+        {
+            damageInfo->damage = 0;
+            return;
+        }
+    }
 
     SpellSchoolMask damageSchoolMask = SpellSchoolMask(damageInfo->schoolMask);
     uint32 crTypeMask = victim->GetCreatureTypeMask();
@@ -1262,13 +1279,31 @@ void Unit::CalculateMeleeDamage(Unit* victim, CalcDamageInfo* damageInfo, Weapon
             Player const* player = ToPlayer();
             uint32 const styleBonus = player->GetWarscapeAttackStyle() == 1 ? 3 : 0;
             Warscape::EquipmentBonuses const equipment = player->GetWarscapeEquipmentBonuses();
-            warscapeOSRSDamage = urand(0, Warscape::MaxHit(player->GetRSSkillLevel(Player::RS_Skill::Strength), equipment.MeleeStrength, styleBonus));
+            Item* mainhand=player->GetWeaponForAttack(BASE_ATTACK,true);
+            Item* offhand=player->GetWeaponForAttack(OFF_ATTACK,true);
+            uint32 const maximum=Warscape::LeafWeaponMaximumHit(victim->GetEntry(),mainhand ? mainhand->GetEntry() : 0,
+                offhand ? offhand->GetEntry() : 0,player->GetRSSkillLevel(Player::RS_Skill::Attack),
+                attackType==BASE_ATTACK,mainhand && !mainhand->IsBroken(),
+                Warscape::MaxHit(player->GetRSSkillLevel(Player::RS_Skill::Strength), equipment.MeleeStrength, styleBonus));
+            warscapeOSRSDamage = urand(0, maximum);
+            // Gate before the combat packet so unreachable targets never display false melee damage.
+            if (auto const* behaviour = Warscape::FindEnemyBehaviour(victim->GetEntry()); behaviour && behaviour->Airborne)
+                warscapeOSRSDamage = 0;
         }
         else
         {
             auto const stats = sObjectMgr->GetWarscapeMonsterStats(GetEntry());
             auto const& profile = sObjectMgr->GetWarscapeMonsterProfile(GetEntry());
-            warscapeOSRSDamage = urand(0, Warscape::MaxHit(stats[Warscape::Strength], profile.StrengthBonus));
+            uint32 const maximumHit = Warscape::EnemyMaximumHit(GetEntry(),
+                Warscape::MaxHit(stats[Warscape::Strength], profile.StrengthBonus));
+            uint32 maximum=maximumHit;
+            if (auto const* b=Warscape::FindEnemyBehaviour(GetEntry()); b && b->Killerwatt)
+            {
+                Player const* target=victim->ToPlayer();
+                Item* boots=target->GetItemByPos(INVENTORY_SLOT_BAG_0,EQUIPMENT_SLOT_FEET);
+                if (!boots || boots->GetEntry()!=b->ProtectionItem) maximum=b->UnprotectedHit;
+            }
+            warscapeOSRSDamage = urand(0, maximum);
         }
 
         warscapeDamage = Warscape::ScaleHealthOrDamage(warscapeOSRSDamage);
@@ -1323,6 +1358,16 @@ void Unit::CalculateMeleeDamage(Unit* victim, CalcDamageInfo* damageInfo, Weapon
     }
 
     damageInfo->HitOutCome = RollMeleeOutcomeAgainst(damageInfo->Target, damageInfo->AttackType);
+
+    if (warscapeMelee && warscapePlayerMelee)
+    {
+        if (int32 const armour = Warscape::EnemyFlatArmour(victim->GetEntry()))
+        {
+            damageInfo->WarscapeOSRSDamage = Warscape::ApplyFlatArmour(
+                damageInfo->WarscapeOSRSDamage, armour, damageInfo->HitOutCome == MELEE_HIT_NORMAL);
+            damageInfo->Damages[0].Damage = Warscape::ScaleHealthOrDamage(damageInfo->WarscapeOSRSDamage);
+        }
+    }
 
     // Randomize only a positive successful Warscape roll; misses and zero hits
     // consume no variation roll and stay at zero.
@@ -2284,7 +2329,20 @@ MeleeHitOutcome Unit::RollMeleeOutcomeAgainst(Unit const* victim, WeaponAttackTy
         auto const& profile = sObjectMgr->GetWarscapeMonsterProfile(victim->GetEntry());
         // WoW hit rating, item level and attributes are not Warscape bonuses.
         uint64 attackRoll = Warscape::PlayerAttackRoll(attacker->GetRSSkillLevel(Player::RS_Skill::Attack), style, attacker->GetWarscapeMeleeAttackBonus(attType));
-        uint64 defenceRoll = Warscape::CombatRoll(stats[Warscape::Defence] + 8, profile.DefenceBonus);
+        uint8 const lane=static_cast<uint8>(attacker->GetWarscapeMeleeDamageType(attType));
+        int32 defenceBonus = Warscape::EnemyMeleeDefence(victim->GetEntry(),lane,profile.DefenceBonus);
+        if (auto const* b=Warscape::FindEnemyBehaviour(victim->GetEntry()); b && victim->GetAI() && (b->CutLure || b->EarthenArmour))
+        {
+            uint32 state=victim->GetAI()->GetData(Warscape::EncounterStateData);
+            if (b->CutLure && lane==1 && !(state & Warscape::LureCutState))
+            {
+                victim->GetAI()->SetData(Warscape::EncounterStateData,Warscape::LureCutState);
+                state|=Warscape::LureCutState;
+                ChatHandler(attacker->GetSession()).SendSysMessage("Your attack cuts off the aquanite's lure!");
+            }
+            defenceBonus=Warscape::StatefulDefence(lane,defenceBonus,b->CutLure!=0,b->EarthenArmour!=0,state);
+        }
+        uint64 defenceRoll = Warscape::CombatRoll(stats[Warscape::Defence] + 8, defenceBonus);
         if (Warscape::IsTrainingDummyEntry(victim->GetEntry()))
         {
             uint32 const defence = victim->GetAI() ? victim->GetAI()->GetData(Warscape::TrainingDummyDefenceData) : 1;
@@ -2300,7 +2358,22 @@ MeleeHitOutcome Unit::RollMeleeOutcomeAgainst(Unit const* victim, WeaponAttackTy
         auto const stats = sObjectMgr->GetWarscapeMonsterStats(GetEntry());
         auto const& profile = sObjectMgr->GetWarscapeMonsterProfile(GetEntry());
         uint64 const attackRoll = Warscape::CombatRoll(stats[Warscape::Attack] + 8, profile.AttackBonus);
-        uint64 const defenceRoll = Warscape::CombatRoll(defender->GetRSSkillLevel(Player::RS_Skill::Defence) + 8, 0);
+        int32 defenceBonus = 0;
+        if (auto const* variant = Warscape::FindEnemyVariant(GetEntry()); variant && variant->SourceCombat)
+        {
+            auto const equipment = defender->GetWarscapeEquipmentBonuses();
+            switch (variant->MeleeLane)
+            {
+                case 0: defenceBonus = equipment.DefenceStab; break;
+                case 1: defenceBonus = equipment.DefenceSlash; break;
+                case 2: defenceBonus = equipment.DefenceCrush; break;
+                case 3: defenceBonus = equipment.DefenceMagic; break;
+                default: break;
+            }
+        }
+        uint32 const defenceLevel = Warscape::EnemyDefenceLevel(GetEntry(),
+            defender->GetRSSkillLevel(Player::RS_Skill::Defence), defender->GetRSSkillLevel(Player::RS_Skill::Magic));
+        uint64 const defenceRoll = Warscape::CombatRoll(defenceLevel + 8, defenceBonus);
         double const hitChance = Warscape::HitChance(attackRoll, defenceRoll);
         return double(urand(0, 999999)) < hitChance * 1000000.0 ? MELEE_HIT_NORMAL : MELEE_HIT_MISS;
     }
@@ -11154,8 +11227,30 @@ bool Unit::InitTamedPet(Pet* pet, uint8 level, uint32 spell_id)
             Loot* loot = &creature->loot;
             loot->clear();
 
-            if (uint32 lootid = creature->GetCreatureTemplate()->lootid)
-                loot->FillLoot(lootid, LootTemplates_Creature, looter, false, false, creature->GetLootMode());
+            uint32 lootid = creature->GetCreatureTemplate()->lootid;
+            uint32 extraItem = 0, extraCount = 0;
+            if (auto const* pool = Warscape::FindEnemyLootPool(creature->GetEntry()))
+            {
+                uint64 const roll = pool->Total <= 0xFFFFFFFFULL
+                    ? uint64(urand(0, uint32(pool->Total - 1)))
+                    : Warscape::DrawEnemyLootRoll(pool->Total, [] { return rand32(); });
+                if (auto const* outcome = Warscape::SelectEnemyLootOutcome(pool->Entry, roll))
+                {
+                    lootid = outcome->Loot;
+                    extraItem = outcome->ExtraItem;
+                    if (extraItem) extraCount = urand(outcome->ExtraMin, outcome->ExtraMax);
+                }
+            }
+            std::vector<std::pair<uint32,uint32>> bonusLoot;
+            for (auto const& pool : Warscape::EnemyBonusPools)
+            {
+                if (pool.Entry!=creature->GetEntry()) continue;
+                uint64 const roll=Warscape::DrawEnemyLootRoll(pool.Total, [] { return rand32(); });
+                if (auto const* outcome=Warscape::SelectEnemyBonus(pool,roll); outcome && outcome->Item)
+                    bonusLoot.emplace_back(outcome->Item,outcome->Min+outcome->Step*urand(0,(outcome->Max-outcome->Min)/outcome->Step));
+            }
+            if (lootid || extraItem || !bonusLoot.empty())
+                loot->FillLoot(lootid, LootTemplates_Creature, looter, false, false, creature->GetLootMode(), extraItem, extraCount, bonusLoot);
 
             if (creature->GetLootMode() > 0)
                 loot->generateMoneyLoot(creature->GetCreatureTemplate()->mingold, creature->GetCreatureTemplate()->maxgold);
